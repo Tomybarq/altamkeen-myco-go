@@ -1,0 +1,12 @@
+
+
+#Ignore vscode AI rules
+.github\instructions\codacy.instructions.md
+
+# Environment (never commit secrets)
+.env
+.env.*
+!.env.example
+
+# Local Supabase CLI state
+supabase/.temp/
