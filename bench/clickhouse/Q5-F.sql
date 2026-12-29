@@ -1,0 +1,1 @@
+SELECT failure_code, sum(attempts) AS failures FROM altamkeen.agg_payment_outcomes_daily WHERE association_id = 1 AND kind = 'charge' AND status = 'failed' AND day BETWEEN toDate('2026-01-01') AND toDate('2026-12-26') GROUP BY failure_code ORDER BY failures DESC LIMIT 10

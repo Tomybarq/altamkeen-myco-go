@@ -1,6 +1,6 @@
 # Section 1 — OLTP Data Model (PostgreSQL 16)
 
-> **Normative DDL:** `database/migrations/0001_0001…0010_*.up.sql`. This section is the reviewed design; the SQL files are byte-for-byte the same schema.
+> **Normative DDL:** `database/migrations/postgres/*.up.sql` (frozen v1, see DB-DESIGN-v1-FROZEN.md). This section is the reviewed design; the SQL files are byte-for-byte the same schema.
 > **Scope:** transactional writes only. No analytical aggregation lives here (see Design Doc §4).
 
 ## 1.1 Conventions

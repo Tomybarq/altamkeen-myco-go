@@ -40,9 +40,10 @@ func WithCSRFToken(ctx context.Context, token string) context.Context {
 // CSRF implements Laravel-style double-submit-cookie protection for web forms.
 // Safe methods (GET/HEAD/OPTIONS/TRACE) receive a token cookie and a context
 // token; mutating methods must echo the token in X-CSRF-Token or _token.
-// Cookies are always Secure, HttpOnly, and SameSite=Lax; serve the app over
-// HTTPS (TLS or a terminating reverse proxy).
-func CSRF() Middleware {
+// Cookies are HttpOnly and SameSite=Lax; the Secure attribute follows
+// COOKIE_SECURE (true unless APP_ENV=local), which is false locally because
+// the preview server is served over plain HTTP.
+func CSRF(secure bool) Middleware {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			token := ""
@@ -52,14 +53,21 @@ func CSRF() Middleware {
 			if isSafeMethod(r.Method) {
 				if token == "" {
 					token = newCSRFToken()
-					http.SetCookie(w, &http.Cookie{
+					//nolint:gosec // G124: Secure defaults to true; it is cleared below only for plain-HTTP local previews.
+					cookie := &http.Cookie{
 						Name:     CSRFCookieName,
 						Value:    token,
 						Path:     "/",
 						HttpOnly: true,
 						Secure:   true,
 						SameSite: http.SameSiteLaxMode,
-					})
+					}
+					if !secure {
+						// Local preview over plain HTTP only (COOKIE_SECURE=false
+						// or APP_ENV=local); production keeps Secure on.
+						cookie.Secure = false
+					}
+					http.SetCookie(w, cookie)
 				}
 				next.ServeHTTP(w, r.WithContext(WithCSRFToken(r.Context(), token)))
 				return

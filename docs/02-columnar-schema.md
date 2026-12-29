@@ -1,6 +1,6 @@
 # Section 2 — Columnar Analytics Store (ClickHouse 24)
 
-> **Normative DDL:** `database/clickhouse/0001…0005_*.up.sql`.
+> **Normative DDL:** `database/migrations/clickhouse/*.up.sql` (frozen v1, see DB-DESIGN-v1-FROZEN.md).
 > **Database:** `analytics`. **Port:** `app/contracts.AnalyticsRepository`. Nothing in this schema is ever queried from Postgres.
 
 ## 2.1 Design rules

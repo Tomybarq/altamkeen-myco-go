@@ -1,0 +1,1 @@
+SELECT method, provider, sumIf(attempts, status = 'succeeded') AS succeeded, sum(attempts) AS terminal_attempts, round(succeeded / nullIf(terminal_attempts, 0), 4) AS success_rate FROM altamkeen.agg_payment_outcomes_hourly WHERE association_id = 1 AND kind = 'charge' AND hour >= toDateTime('2026-12-26 00:00:00', 'UTC') GROUP BY method, provider ORDER BY terminal_attempts DESC

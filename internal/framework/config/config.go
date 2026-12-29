@@ -34,6 +34,9 @@ type AppConfig struct {
 	Key      string
 	Locale   string
 	Timezone string
+	// CookieSecure marks session/CSRF cookies Secure. It defaults to true
+	// unless APP_ENV=local, and can be overridden with COOKIE_SECURE.
+	CookieSecure bool
 }
 
 type DBConfig struct {
@@ -87,16 +90,18 @@ func Load() (*Config, error) {
 		return nil, err
 	}
 
+	appEnv := env("APP_ENV", "local")
 	cfg := &Config{
 		App: AppConfig{
-			Name:     env("APP_NAME", "myco"),
-			Env:      env("APP_ENV", "local"),
-			Debug:    envBool("APP_DEBUG", true),
-			URL:      env("APP_URL", "http://localhost:8080"),
-			Port:     envInt("APP_PORT", 8080),
-			Key:      env("APP_KEY", "base64:ZGV2LW9ubHkta2V5LW5vdC1mb3ItcHJvZHVjdGlvbi0wMDA="),
-			Locale:   env("APP_LOCALE", "en"),
-			Timezone: env("APP_TIMEZONE", "UTC"),
+			Name:         env("APP_NAME", "myco"),
+			Env:          appEnv,
+			Debug:        envBool("APP_DEBUG", true),
+			URL:          env("APP_URL", "http://localhost:8080"),
+			Port:         envInt("APP_PORT", 8080),
+			Key:          env("APP_KEY", "base64:ZGV2LW9ubHkta2V5LW5vdC1mb3ItcHJvZHVjdGlvbi0wMDA="),
+			Locale:       env("APP_LOCALE", "en"),
+			Timezone:     env("APP_TIMEZONE", "UTC"),
+			CookieSecure: envBool("COOKIE_SECURE", appEnv != "local"),
 		},
 		DB: DBConfig{
 			DSN:             env("DATABASE_URL", "postgres://myco:myco@localhost:5432/myco?sslmode=disable"),

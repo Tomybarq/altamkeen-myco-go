@@ -1,0 +1,1 @@
+SELECT toStartOfMonth(day) AS month, toInt64(round(sum(paid_amount * dictGet('altamkeen.dict_fx', 'sar_factor', tuple(currency), day)))) AS collected_sar_minor, sum(paid_count) AS donations FROM altamkeen.agg_donations_daily WHERE day BETWEEN toDate('2026-01-01') AND toDate('2026-12-26') GROUP BY month ORDER BY month

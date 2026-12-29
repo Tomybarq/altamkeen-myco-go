@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "altamkeen/events/bond.v1",
+  "title": "Bond event v1 (outbox payload, aggregate_type=bond)",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["schema_version","event_id","event_type","event_at","association_id","bond_id","issued_at","donor_id","channel","currency","amount_minor","allocations"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "event_id": {"type": "string", "format": "uuid", "description": "UUIDv5(ns, 'bond:{bond_id}:{event_type}') - deterministic"},
+    "event_type": {"enum": ["bond.issued","bond.paid","bond.cancelled","bond.refunded"]},
+    "event_at": {"type": "string", "format": "date-time"},
+    "association_id": {"type": "integer", "minimum": 1},
+    "bond_id": {"type": "integer", "minimum": 1},
+    "issued_at": {"type": "string", "format": "date-time"},
+    "donor_id": {"type": "integer", "minimum": 1},
+    "cause_id": {"type": ["integer","null"]},
+    "marketer_id": {"type": ["integer","null"]},
+    "channel": {"type": "string"},
+    "currency": {"type": "string", "pattern": "^[A-Z]{3}$"},
+    "amount_minor": {"type": "integer", "minimum": 0},
+    "allocations": {
+      "type": "array", "minItems": 1,
+      "items": {"type": "object", "required": ["cause_id","amount_minor"],
+                "properties": {"cause_id": {"type": "integer"}, "amount_minor": {"type": "integer"}}},
+      "description": "Sum of amount_minor must equal the bond amount_minor (validated by the ingester)"
+    }
+  }
+}

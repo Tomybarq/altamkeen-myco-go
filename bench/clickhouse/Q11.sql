@@ -1,0 +1,1 @@
+SELECT association_id, bond_id, donor_id, amount_minor, currency, event_at FROM altamkeen.fact_bond_events WHERE event_type = 'paid' AND event_date >= toDate('2026-11-26') AND amount_minor >= 1000000 ORDER BY amount_minor DESC LIMIT 500

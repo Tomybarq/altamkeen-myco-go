@@ -1,0 +1,32 @@
+package views
+
+templ Currencies(items []CurrencyRow) {
+	@Layout("العملات — بوابة بيت التمكين") {
+		<h1>جدول العملات</h1>
+		<nav>
+			<a href="/">الرئيسية</a>
+		</nav>
+		if len(items) == 0 {
+			<p class="empty">لا توجد عملات لعرضها.</p>
+		} else {
+			<table>
+				<thead>
+					<tr>
+						<th>الرمز</th>
+						<th>الاسم بالعربية</th>
+						<th>الاسم بالإنجليزية</th>
+					</tr>
+				</thead>
+				<tbody>
+					for _, item := range items {
+						<tr>
+							<td dir="ltr">{ item.Code }</td>
+							<td>{ item.NameAr }</td>
+							<td dir="ltr">{ item.NameEn }</td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		}
+	}
+}

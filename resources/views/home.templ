@@ -1,0 +1,14 @@
+package views
+
+templ Home() {
+	@Layout("بوابة بيت التمكين — معاينة") {
+		<h1>بوابة بيت التمكين — معاينة</h1>
+		<p>
+			خادم المعاينة المحلي يعمل عبر سلسلة: chi ← templ ← pgx ← PostgreSQL.
+		</p>
+		<nav>
+			<a href="/currencies">جدول العملات</a>
+			<a href="/healthz">فحص الحالة (/healthz)</a>
+		</nav>
+	}
+}

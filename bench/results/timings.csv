@@ -1,0 +1,17 @@
+step,seconds
+compose up,19.5
+pg bootstrap,2.4
+pg migrations,11.3
+ch migrations,5.5
+pg seed reference (100000 bonds, 400 donors/association),3.5
+pg generate,25.2
+pg finalize,5.7
+pg verify,1.1
+pg sizes,0.4
+ch load from pg,7.3
+ch settle,1.7
+ch verify,0.8
+pgbench read_bond_lookup,60.9
+pgbench read_donor_history,61.4
+pgbench read_bond_list_page,61.2
+pgbench write_issue_and_pay,61.4

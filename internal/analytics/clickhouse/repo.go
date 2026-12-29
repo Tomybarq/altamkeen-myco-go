@@ -51,19 +51,39 @@ func WithTimeout(d time.Duration) Option {
 	}
 }
 
+// DefaultMaxThreads caps per-query parallelism. Dashboard queries read a few
+// thousand rollup rows; at concurrency 8 the server default (one thread per
+// core) oversubscribes the CPU and doubles p95 (ADR-0004).
+const DefaultMaxThreads = 2
+
+// WithMaxThreads overrides the per-query max_threads (0 = server default).
+func WithMaxThreads(n int) Option {
+	return func(r *Repository) {
+		if n >= 0 {
+			r.maxThreads = n
+		}
+	}
+}
+
 // Repository is the ClickHouse-backed AnalyticsRepository.
 type Repository struct {
-	conn     driver.Conn
-	timeout  time.Duration
-	observer Observer
+	conn       driver.Conn
+	timeout    time.Duration
+	observer   Observer
+	maxThreads int
+	settings   ch.Settings
 }
 
 // New wraps an open driver connection. The caller owns the connection
 // lifecycle (Close).
 func New(conn driver.Conn, opts ...Option) *Repository {
-	r := &Repository{conn: conn, timeout: DefaultTimeout}
+	r := &Repository{conn: conn, timeout: DefaultTimeout, maxThreads: DefaultMaxThreads}
 	for _, opt := range opts {
 		opt(r)
+	}
+	r.settings = ch.Settings{"do_not_merge_across_partitions_select_final": 1}
+	if r.maxThreads > 0 {
+		r.settings["max_threads"] = r.maxThreads
 	}
 	return r
 }
@@ -84,10 +104,6 @@ func (r *Repository) Close() error {
 	return r.conn.Close()
 }
 
-// finalSelectFinalSetting lets FINAL merge each partition independently so the
-// partition key still prunes.
-var finalSelectFinalSetting = ch.Settings{"do_not_merge_across_partitions_select_final": 1}
-
 func (r *Repository) observe(name string, start time.Time) {
 	if r.observer != nil {
 		r.observer(name, time.Since(start))
@@ -97,6 +113,11 @@ func (r *Repository) observe(name string, start time.Time) {
 // begin derives the per-query context and returns the deferred observer hook.
 func (r *Repository) begin(ctx context.Context, name string) (context.Context, context.CancelFunc, func()) {
 	qctx, cancel := context.WithTimeout(ctx, r.timeout)
+	// Every query carries the repository settings: max_threads, and
+	// do_not_merge_across_partitions_select_final so FINAL merges each
+	// partition independently and the partition key still prunes (a no-op for
+	// queries without FINAL).
+	qctx = ch.Context(qctx, ch.WithSettings(r.settings))
 	start := time.Now()
 	return qctx, cancel, func() {
 		r.observe(name, start)
@@ -413,10 +434,10 @@ func (r *Repository) OperatorAccess(ctx context.Context, from, to time.Time, lim
 
 // Helpers -------------------------------------------------------------------
 
-// finalContext attaches the partition-friendly FINAL setting to a query.
-func finalContext(ctx context.Context) context.Context {
-	return ch.Context(ctx, ch.WithSettings(finalSelectFinalSetting))
-}
+// finalContext marks call sites whose query uses FINAL. The settings it needs
+// are already attached by begin; ch.WithSettings replaces rather than merges,
+// so it must not attach a second settings map here.
+func finalContext(ctx context.Context) context.Context { return ctx }
 
 // namedTimestamp binds a {name:DateTime64(3)} parameter as UTC text with
 // millisecond precision.

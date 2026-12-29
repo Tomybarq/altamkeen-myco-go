@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "altamkeen/events/payment.v1",
+  "title": "Payment outcome event v1 (aggregate_type=payment)",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["schema_version","event_id","event_type","event_at","association_id","payment_id","bond_id","kind","method","provider","status","currency","amount_minor"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "event_id": {"type": "string", "format": "uuid", "description": "UUIDv5(ns, 'payment:{payment_id}:{status}')"},
+    "event_type": {"enum": ["payment.succeeded","payment.failed","payment.refunded"]},
+    "event_at": {"type": "string", "format": "date-time"},
+    "association_id": {"type": "integer", "minimum": 1},
+    "payment_id": {"type": "integer", "minimum": 1},
+    "bond_id": {"type": "integer", "minimum": 1},
+    "kind": {"enum": ["charge","refund"]},
+    "parent_payment_id": {"type": ["integer","null"]},
+    "method": {"type": "string"},
+    "provider": {"type": "string"},
+    "status": {"enum": ["succeeded","failed"]},
+    "failure_code": {"type": ["string","null"]},
+    "currency": {"type": "string", "pattern": "^[A-Z]{3}$"},
+    "amount_minor": {"type": "integer", "minimum": 0}
+  }
+}

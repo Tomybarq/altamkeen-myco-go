@@ -1,0 +1,1 @@
+SELECT toStartOfMonth(day) AS month, uniqCombined64Merge(paid_donors) AS active_donors FROM altamkeen.agg_donations_daily WHERE association_id = 1 AND day BETWEEN toDate('2026-01-01') AND toDate('2026-12-26') GROUP BY month ORDER BY month

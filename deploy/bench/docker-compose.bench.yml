@@ -1,0 +1,39 @@
+# Gate D only: Postgres 16 + ClickHouse 24 to load 10M bonds and benchmark.
+# The full stack (Kafka, Connect, Redis, Prometheus, Grafana) is Section 7.
+name: altamkeen-bench
+services:
+  postgres:
+    build: { context: ., dockerfile: Dockerfile.postgres }
+    container_name: altamkeen-pg
+    environment:
+      POSTGRES_PASSWORD: ${PG_SUPER_PASSWORD:-bench_super}
+    command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf"]
+    volumes:
+      - ./postgresql.bench.conf:/etc/postgresql/postgresql.conf:ro
+      - pgdata:/var/lib/postgresql/data
+      - ../..:/repo:ro
+      - ../../bench/results:/results
+    # Loopback-only, off 5432 so it never collides with a local Postgres (EDB).
+    ports: ["127.0.0.1:15432:5432"]
+    shm_size: 1g
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      retries: 30
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.8
+    container_name: altamkeen-ch
+    environment:
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+      CLICKHOUSE_PASSWORD: ${CH_PASSWORD:-bench_ch}
+      TZ: UTC
+    ulimits: { nofile: { soft: 262144, hard: 262144 } }
+    volumes:
+      - chdata:/var/lib/clickhouse
+      - ../..:/repo:ro
+      - ../../bench/results:/results
+    ports: ["127.0.0.1:18123:8123", "127.0.0.1:19000:9000"]
+    depends_on: { postgres: { condition: service_healthy } }
+volumes:
+  pgdata: {}
+  chdata: {}

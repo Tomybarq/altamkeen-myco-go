@@ -1,0 +1,9 @@
+DROP VIEW IF EXISTS altamkeen.mv_audit_hourly SYNC;
+DROP VIEW IF EXISTS altamkeen.mv_marketer_commissions_daily SYNC;
+DROP VIEW IF EXISTS altamkeen.mv_marketer_bonds_daily SYNC;
+DROP VIEW IF EXISTS altamkeen.mv_donor_activity SYNC;
+DROP VIEW IF EXISTS altamkeen.mv_payment_outcomes_daily SYNC;
+DROP VIEW IF EXISTS altamkeen.mv_payment_outcomes_hourly SYNC;
+DROP VIEW IF EXISTS altamkeen.mv_bond_funnel_daily SYNC;
+DROP VIEW IF EXISTS altamkeen.mv_cause_daily SYNC;
+DROP VIEW IF EXISTS altamkeen.mv_donations_daily SYNC;

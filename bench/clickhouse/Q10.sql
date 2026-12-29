@@ -1,0 +1,1 @@
+SELECT toDayOfWeek(hour) AS dow, toHour(hour) AS hod, sum(events) AS events FROM altamkeen.agg_audit_hourly WHERE effective_association_id = 1 AND hour >= toDate('2026-01-01') AND hour < toDate('2026-12-26') + 1 GROUP BY dow, hod ORDER BY dow, hod

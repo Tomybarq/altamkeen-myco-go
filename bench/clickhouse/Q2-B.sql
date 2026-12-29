@@ -1,0 +1,1 @@
+SELECT sum(paid_amount) - sum(refunded_amount) AS collected_minor, dictGet('altamkeen.dict_cause', 'target_amount_minor', (1, 5)) AS target_minor FROM altamkeen.agg_cause_daily WHERE association_id = 1 AND cause_id = 5

@@ -1,0 +1,13 @@
+.git
+.github
+.env
+.env.*
+!.env.example
+*.zip
+*.bak
+**/*.bak
+Altamkeen-MyCo-go/
+bench/
+deploy/bench/
+supabase/.temp/
+node_modules/

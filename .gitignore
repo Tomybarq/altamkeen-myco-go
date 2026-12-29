@@ -10,3 +10,10 @@
 
 # Local Supabase CLI state
 supabase/.temp/
+
+# Raw benchmark client logs (large, regenerable); keep summaries
+bench/results/*
+!bench/results/*.md
+!bench/results/*.csv
+!bench/results/*.json
+

@@ -5,8 +5,8 @@
 A deploy or a fresh environment applies artifacts in this fixed order (R8 in the design doc):
 
 ```
-1. Postgres schema        goisan migrate              database/migrations/0001_*.up.sql
-2. ClickHouse schema      goisan clickhouse:migrate   database/clickhouse/0001..0005_*.up.sql
+1. Postgres schema        goisan migrate --store pg   database/migrations/postgres/0001_*.up.sql
+2. ClickHouse schema      goisan migrate --store ch   database/migrations/clickhouse/0001_*.up.sql
 3. Ingest pipeline        deploy/debezium/register.sh (CDC) + goisan ingest:run (batch ETL)
 4. Seeders                goisan db:seed              (small fixtures, both stores)
                           goisan seed:big              (millions of rows, both stores)
@@ -21,7 +21,7 @@ Rules:
 
 ## 4.2 Postgres migrations
 
-Location: `database/migrations/<batch>_<sequence>_<name>.{up,down}.sql`, embedded into the binaries via `database/embed.go` (`//go:embed`).
+Location: `database/migrations/postgres/<sequence>_<name>.{up,down}.sql`, embedded into the binaries via `database/embed.go` (`//go:embed`).
 
 | Version | Migration | Notes |
 |---|---|---|
@@ -47,7 +47,7 @@ Migrator behavior (`internal/framework/migrator`):
 
 ## 4.3 ClickHouse migrations
 
-Location: `database/clickhouse/0001…0005_{up,down}.sql`, embedded, applied by `goisan clickhouse:migrate` using `analytics.schema_migrations`.
+Location: `database/migrations/clickhouse/<sequence>_<name>.{up,down}.sql`, embedded, applied by `goisan migrate --store ch` (ADR-0005).
 
 | Version | File | Creates |
 |---|---|---|
@@ -63,7 +63,7 @@ Schema-change safety notes:
 - **Additive changes** (`ADD COLUMN … DEFAULT …`) are online in ClickHouse. Never rename or retype a column in place: add the new column with a default → dual-write via MV/ingest → backfill → drop the old column in a later migration.
 - **Materialized view changes** are not applied retroactively: `DROP VIEW` + `CREATE VIEW` is required, and the new view only accumulates rows inserted after creation. For rollups, the down/up pair must be followed by a backfill (`goisan ingest:backfill` or `INSERT INTO mv SELECT … FROM facts`).
 - Changing `ORDER BY`/`PARTITION BY` requires a new table + `INSERT INTO … SELECT` + `EXCHANGE TABLES`.
-- `goisan clickhouse:migrate --dry-run` prints pending files and SQL without executing.
+- `goisan migrate:status --store ch` lists applied and pending files.
 
 ## 4.4 Seeders & factories (`internal/seeder`)
 
@@ -122,7 +122,7 @@ Loading mechanics:
 ```bash
 # 1. schema
 goisan migrate
-goisan clickhouse:migrate
+goisan migrate --store ch
 goisan db:ensure-partitions --back=24 --ahead=3
 # 2. small seed (optional, dev)
 goisan db:seed

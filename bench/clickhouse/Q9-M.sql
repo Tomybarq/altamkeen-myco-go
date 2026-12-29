@@ -1,0 +1,1 @@
+SELECT association_id, currency, sum(bonds_paid) AS bonds_paid, sum(paid_amount) AS paid_minor, sum(commission_accrued) - sum(commission_settled) - sum(commission_cancelled) AS outstanding_minor FROM altamkeen.agg_marketer_daily WHERE marketer_id = 3 AND day BETWEEN toDate('2026-01-01') AND toDate('2026-12-26') GROUP BY association_id, currency

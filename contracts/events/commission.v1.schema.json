@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "altamkeen/events/commission.v1",
+  "title": "Commission event v1 (aggregate_type=commission)",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["schema_version","event_id","event_type","event_at","association_id","commission_id","marketer_id","bond_id","rate_bps","base_amount_minor","amount_minor","currency"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "event_id": {"type": "string", "format": "uuid", "description": "UUIDv5(ns, 'commission:{commission_id}:{event_type}')"},
+    "event_type": {"enum": ["commission.accrued","commission.settled","commission.cancelled"]},
+    "event_at": {"type": "string", "format": "date-time"},
+    "association_id": {"type": "integer", "minimum": 1},
+    "commission_id": {"type": "integer", "minimum": 1},
+    "marketer_id": {"type": "integer", "minimum": 1},
+    "bond_id": {"type": "integer", "minimum": 1},
+    "plan_id": {"type": ["integer","null"]},
+    "rate_bps": {"type": "integer", "minimum": 0, "maximum": 10000},
+    "base_amount_minor": {"type": "integer"},
+    "amount_minor": {"type": "integer"},
+    "currency": {"type": "string", "pattern": "^[A-Z]{3}$"}
+  }
+}

@@ -1,0 +1,5 @@
+# Postgres 16 + pg_partman (PGDG apt repo is preconfigured in the official image)
+FROM postgres:16
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends postgresql-16-partman \
+ && rm -rf /var/lib/apt/lists/*

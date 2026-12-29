@@ -1,0 +1,60 @@
+groups:
+- name: altamkeen-ingest
+  rules:
+  # --- Source (Postgres slot) ---
+  - alert: CdcSlotLagWarning
+    expr: pg_replication_slot_lag_bytes{slot_name="altamkeen_cdc"} > 1e9
+    for: 10m
+    labels: {severity: warning}
+    annotations: {summary: "CDC slot retains >1GB WAL"}
+  - alert: CdcSlotLagCritical
+    expr: pg_replication_slot_lag_bytes{slot_name="altamkeen_cdc"} > 1e10
+    for: 5m
+    labels: {severity: critical}
+    annotations: {summary: "CDC slot >10GB (invalidation at 50GB). Follow runbook: slot at risk"}
+  - alert: CdcSlotInactive
+    expr: pg_replication_slot_active{slot_name="altamkeen_cdc"} == 0
+    for: 5m
+    labels: {severity: critical}
+  # --- Debezium ---
+  - alert: DebeziumBehindSource
+    expr: debezium_metrics_millisecondsbehindsource{context="streaming"} > 30000
+    for: 5m
+    labels: {severity: warning}
+  # --- End-to-end freshness ---
+  - alert: CdcHeartbeatStaleWarning
+    expr: altamkeen_cdc_heartbeat_age_seconds > 60
+    for: 3m
+    labels: {severity: warning}
+  - alert: CdcHeartbeatStaleCritical
+    expr: altamkeen_cdc_heartbeat_age_seconds > 300
+    for: 2m
+    labels: {severity: critical}
+  - alert: EventIngestLagP95
+    expr: histogram_quantile(0.95, sum by (le, stream) (rate(altamkeen_ingest_event_lag_seconds_bucket{stream=~"bond|payment"}[5m]))) > 5
+    for: 10m
+    labels: {severity: warning}
+    annotations: {summary: "Bond/payment events p95 freshness above 5s SLA"}
+  - alert: EventIngestLagCritical
+    expr: histogram_quantile(0.95, sum by (le, stream) (rate(altamkeen_ingest_event_lag_seconds_bucket[5m]))) > 120
+    for: 5m
+    labels: {severity: critical}
+  - alert: KafkaConsumerLag
+    expr: sum by (consumergroup) (kafka_consumergroup_lag{consumergroup=~"altamkeen-.*"}) > 50000
+    for: 10m
+    labels: {severity: warning}
+  # --- Errors ---
+  - alert: DeadLettersArriving
+    expr: increase(altamkeen_ingest_dlq_total[10m]) > 0 or increase(kafka_topic_partition_current_offset{topic=~"altamkeen\\.dlq\\..*"}[10m]) > 0
+    labels: {severity: warning}
+  - alert: IngestBatchFailures
+    expr: increase(altamkeen_ingest_batches_total{result="error"}[10m]) > 3
+    labels: {severity: critical}
+  # --- Correctness ---
+  - alert: ReconciliationMismatch
+    expr: altamkeen_reconciliation_mismatch_days > 0
+    labels: {severity: critical}
+    annotations: {summary: "R1 found days where aggregates differ from facts; run partition rebuild"}
+  - alert: FxRatesStale
+    expr: altamkeen_fx_rates_age_hours > 30
+    labels: {severity: warning}
