@@ -250,10 +250,10 @@ func funnelBars(f contracts.BondFunnel) ([]views.Bar, string) {
 	}
 	pct := func(n uint64) float64 { return 100 * float64(n) / float64(f.Issued) }
 	bars := []views.Bar{
-		{Label: "صادرة", Value: views.FormatInt(int64(f.Issued)), Pct: 100, Hint: views.FormatMoney(f.IssuedMinor, "")},
-		{Label: "مدفوعة", Value: views.FormatInt(int64(f.Paid)), Pct: pct(f.Paid), Tone: "good", Hint: views.FormatMoney(f.PaidMinor, "")},
-		{Label: "ملغاة", Value: views.FormatInt(int64(f.Cancelled)), Pct: pct(f.Cancelled), Tone: "warn"},
-		{Label: "مستردة", Value: views.FormatInt(int64(f.Refunded)), Pct: pct(f.Refunded), Tone: "bad"},
+		{Label: "صادرة", Value: views.FormatInt(toInt64(f.Issued)), Pct: 100, Hint: views.FormatMoney(f.IssuedMinor, "")},
+		{Label: "مدفوعة", Value: views.FormatInt(toInt64(f.Paid)), Pct: pct(f.Paid), Tone: "good", Hint: views.FormatMoney(f.PaidMinor, "")},
+		{Label: "ملغاة", Value: views.FormatInt(toInt64(f.Cancelled)), Pct: pct(f.Cancelled), Tone: "warn"},
+		{Label: "مستردة", Value: views.FormatInt(toInt64(f.Refunded)), Pct: pct(f.Refunded), Tone: "bad"},
 	}
 	note := fmt.Sprintf("التحويل %s · الوسيط حتى الدفع %s · ٩٠٪ خلال %s",
 		views.FormatPct(f.PaidConversionPct), views.FormatDuration(f.P50TimeToPaySec), views.FormatDuration(f.P90TimeToPaySec))
@@ -301,7 +301,7 @@ func paymentBars(rows []contracts.PaymentHealthRow) []views.Bar {
 			tone = "warn"
 		}
 		out = append(out, views.Bar{Label: name, Value: views.FormatPct(p), Pct: p, Tone: tone,
-			Hint: fmt.Sprintf("%s محاولة · %s فشلت", views.FormatInt(int64(a.attempts)), views.FormatInt(int64(a.attempts-a.ok)))})
+			Hint: fmt.Sprintf("%s محاولة · %s فشلت", views.FormatInt(toInt64(a.attempts)), views.FormatInt(toInt64(a.attempts-a.ok)))})
 	}
 	return out
 }
@@ -314,11 +314,11 @@ func (h *Handlers) marketerRows(ctx context.Context, assoc uint64, ms []contract
 	if h.Labels != nil && len(ms) > 0 {
 		ids := make([]int64, 0, len(ms))
 		for _, m := range ms {
-			ids = append(ids, int64(m.MarketerID))
+			ids = append(ids, toInt64(m.MarketerID))
 		}
 		lctx, cancel := context.WithTimeout(ctx, 300*time.Millisecond)
 		defer cancel()
-		if n, err := h.Labels.MarketerNames(lctx, int64(assoc), ids); err == nil {
+		if n, err := h.Labels.MarketerNames(lctx, toInt64(assoc), ids); err == nil {
 			names = n
 		} else {
 			h.log().WarnContext(ctx, "marketer names unavailable", slog.String("error", err.Error()))
@@ -326,7 +326,7 @@ func (h *Handlers) marketerRows(ctx context.Context, assoc uint64, ms []contract
 	}
 	out := make([]views.MarketerRow, 0, len(ms))
 	for i, m := range ms {
-		name := names[int64(m.MarketerID)]
+		name := names[toInt64(m.MarketerID)]
 		if name == "" {
 			name = fmt.Sprintf("مسوّق #%d", m.MarketerID)
 		}
@@ -335,7 +335,7 @@ func (h *Handlers) marketerRows(ctx context.Context, assoc uint64, ms []contract
 			settled = 100 * float64(m.SettledMinor) / float64(m.AccruedMinor)
 		}
 		out = append(out, views.MarketerRow{
-			Rank: i + 1, Name: name, Bonds: views.FormatInt(int64(m.Bonds)),
+			Rank: i + 1, Name: name, Bonds: views.FormatInt(toInt64(m.Bonds)),
 			Donations: views.FormatMoney(m.DonationMinor, ""), Accrued: views.FormatMoney(m.AccruedMinor, ""),
 			Settled: views.FormatMoney(m.SettledMinor, ""), Outstanding: views.FormatMoney(m.OutstandingMinor, ""),
 			SettledPct: settled,
@@ -363,7 +363,7 @@ func kpis(totals map[string]int64, primary string, e0 error, f contracts.BondFun
 	conv := views.KPI{Label: "تحويل السندات إلى مدفوعة", Value: na}
 	if e2 == nil && f.Issued > 0 {
 		conv.Value = views.FormatPct(f.PaidConversionPct)
-		conv.Hint = fmt.Sprintf("%s مدفوعة من %s", views.FormatInt(int64(f.Paid)), views.FormatInt(int64(f.Issued)))
+		conv.Hint = fmt.Sprintf("%s مدفوعة من %s", views.FormatInt(toInt64(f.Paid)), views.FormatInt(toInt64(f.Issued)))
 		conv.Tone = "good"
 		if f.PaidConversionPct < 60 {
 			conv.Tone = "warn"
@@ -374,7 +374,7 @@ func kpis(totals map[string]int64, primary string, e0 error, f contracts.BondFun
 	avg := views.KPI{Label: "متوسط التبرع", Value: na, Hint: "بالعملة الأساسية"}
 	if e3 == nil && s.Donations > 0 {
 		avg.Value = views.FormatMoney(int64(s.AvgMinor), "")
-		avg.Hint = "الوسيط " + views.FormatMoney(int64(s.P50Minor), "") + " · " + views.FormatInt(int64(s.Donations)) + " تبرع"
+		avg.Hint = "الوسيط " + views.FormatMoney(int64(s.P50Minor), "") + " · " + views.FormatInt(toInt64(s.Donations)) + " تبرع"
 	}
 	out = append(out, avg)
 
@@ -436,7 +436,7 @@ func (h *Handlers) Platform(w http.ResponseWriter, r *http.Request) {
 		}
 		d.Operators = append(d.Operators, views.OperatorRow{
 			Association: name, Operator: fmt.Sprintf("#%d", o.OperatorUserID),
-			Actions: views.FormatInt(int64(o.Actions)), LastAction: o.LastActionAt.Format("2006-01-02 15:04"),
+			Actions: views.FormatInt(toInt64(o.Actions)), LastAction: o.LastActionAt.Format("2006-01-02 15:04"),
 		})
 	}
 	d.KPIs = []views.KPI{

@@ -1,0 +1,663 @@
+namespace dashboard
+
+// ---- Mock data for the Altamkeen association + platform dashboards ----
+// Range indexes: 0 = 7d, 1 = 30d, 2 = 90d, 3 = 12m (default 30d, matching pickRange).
+
+pub fn cat2(a: str, b: str) -> str {
+    let out = std.text.with_capacity(96u64)
+    out.push(a)
+    out.push(b)
+    out
+}
+
+pub fn cat3(a: str, b: str, c: str) -> str {
+    let out = std.text.with_capacity(112u64)
+    out.push(a)
+    out.push(b)
+    out.push(c)
+    out
+}
+
+// ---- Range + page metadata ----
+
+pub fn range_count() -> u64 { 4u64 }
+
+pub fn range_label(r: u64) -> str {
+    if r == 0u64 { return "٧ أيام" }
+    if r == 2u64 { return "٩٠ يوماً" }
+    if r == 3u64 { return "١٢ شهراً" }
+    "٣٠ يوماً"
+}
+
+pub fn primary_currency() -> str { "ر.س" }
+pub fn org_title() -> str { "جمعية البر الخيرية — الرياض" }
+pub fn org_page_title() -> str { "لوحة الجمعية رقم 1" }
+pub fn platform_title() -> str { "لوحة المنصة" }
+pub fn trend_title() -> str { "التبرعات المدفوعة (ر.س)" }
+pub fn source_name() -> str { "ClickHouse" }
+pub fn footer_generated() -> str { "حُسبت في 42 ms" }
+
+pub fn org_period(r: u64) -> str {
+    if r == 0u64 { return "من 2026-12-22 إلى 2026-12-28 (توقيت الرياض)" }
+    if r == 2u64 { return "من 2026-09-30 إلى 2026-12-28 (توقيت الرياض)" }
+    if r == 3u64 { return "من 2025-12-28 إلى 2026-12-28 (توقيت الرياض)" }
+    "من 2026-11-29 إلى 2026-12-28 (توقيت الرياض)"
+}
+
+pub fn platform_period(r: u64) -> str {
+    if r == 0u64 { return "من 2026-12-22 إلى 2026-12-28" }
+    if r == 2u64 { return "من 2026-09-30 إلى 2026-12-28" }
+    if r == 3u64 { return "من 2025-12-28 إلى 2026-12-28" }
+    "من 2026-11-29 إلى 2026-12-28"
+}
+
+pub fn platform_subtitle(r: u64) -> str {
+    cat3(platform_period(r), " · ", "وصول المشغّلين إلى الجمعيات")
+}
+
+// ---- Daily / bucket series (paid donations in SAR, new donors per bucket) ----
+
+pub fn trend_len(r: u64) -> u64 {
+    if r == 0u64 { return 7u64 }
+    if r == 3u64 { return 12u64 }
+    30u64
+}
+
+pub fn trend_value(r: u64, i: u64) -> f32 {
+    let base: f32 = if r == 0u64 {
+        52000.0
+    } else if r == 1u64 {
+        41556.0
+    } else if r == 2u64 {
+        138000.0
+    } else {
+        826000.0
+    }
+    let amp: f32 = if r == 0u64 {
+        14000.0
+    } else if r == 1u64 {
+        12000.0
+    } else if r == 2u64 {
+        41000.0
+    } else {
+        210000.0
+    }
+    let x = i.to_f32()
+    let wave = std.f32.sin(x * 0.75 + r.to_f32() * 0.9) * amp
+    let slope = x * base * 0.012
+    std.f32.max(base + wave + slope, base * 0.25)
+}
+
+pub fn trend_max(r: u64) -> f32 {
+    let n = trend_len(r)
+    let m = 0.0
+    let i = 0u64
+    while i < n {
+        m = std.f32.max(m, trend_value(r, i))
+        i += 1u64
+    }
+    m
+}
+
+pub fn donor_value(r: u64, i: u64) -> f32 {
+    let base: f32 = if r == 0u64 {
+        58.0
+    } else if r == 1u64 {
+        42.8
+    } else if r == 2u64 {
+        131.0
+    } else {
+        1350.0
+    }
+    let amp: f32 = if r == 0u64 {
+        16.0
+    } else if r == 1u64 {
+        12.0
+    } else if r == 2u64 {
+        38.0
+    } else {
+        420.0
+    }
+    let x = i.to_f32()
+    let wave = std.f32.sin(x * 0.9 + r.to_f32() * 0.5 + 0.8) * amp
+    let slope = x * base * 0.006
+    std.f32.max(base + wave + slope, base * 0.2)
+}
+
+pub fn donor_max_int(r: u64) -> u64 {
+    let n = trend_len(r)
+    let m = 0.0
+    let i = 0u64
+    while i < n {
+        m = std.f32.max(m, donor_value(r, i))
+        i += 1u64
+    }
+    m.to_u64()
+}
+
+/// Short MM/DD tick labels for the 5 sampled chart positions [0, n/4, n/2, 3n/4, n-1].
+pub fn date_tick(r: u64, k: u64) -> str {
+    if r == 0u64 {
+        if k == 0u64 { return "12/22" }
+        if k == 1u64 { return "12/23" }
+        if k == 2u64 { return "12/25" }
+        if k == 3u64 { return "12/27" }
+        return "12/28"
+    }
+    if r == 2u64 {
+        if k == 0u64 { return "09/30" }
+        if k == 1u64 { return "10/21" }
+        if k == 2u64 { return "11/13" }
+        if k == 3u64 { return "12/05" }
+        return "12/28"
+    }
+    if r == 3u64 {
+        if k == 0u64 { return "12/28" }
+        if k == 1u64 { return "03/28" }
+        if k == 2u64 { return "06/28" }
+        if k == 3u64 { return "09/28" }
+        return "12/28"
+    }
+    if k == 0u64 { return "11/29" }
+    if k == 1u64 { return "12/06" }
+    if k == 2u64 { return "12/14" }
+    if k == 3u64 { return "12/21" }
+    "12/28"
+}
+
+pub fn trend_max_label(r: u64) -> str {
+    let out = std.text.with_capacity(40u64)
+    out.push("الأعلى ")
+    out.push(fmt_money_cur((trend_max(r) * 100.0).to_u64(), primary_currency()))
+    out
+}
+
+pub fn donors_max_label(r: u64) -> str {
+    let out = std.text.with_capacity(40u64)
+    out.push("الأعلى ")
+    out.push(fmt_int(donor_max_int(r)))
+    out.push(" متبرع")
+    out
+}
+
+// ---- Association KPI cards (5) ----
+
+pub fn kpi_count() -> u64 { 5u64 }
+
+pub fn total_minor(r: u64) -> u64 {
+    if r == 0u64 { return 36400000u64 }
+    if r == 2u64 { return 411850000u64 }
+    if r == 3u64 { return 1020400000u64 }
+    124680000u64
+}
+
+pub fn conversion_pct(r: u64) -> f32 {
+    if r == 0u64 { return 88.4 }
+    if r == 2u64 { return 91.3 }
+    if r == 3u64 { return 92.4 }
+    90.6
+}
+
+pub fn issued_count(r: u64) -> u64 {
+    if r == 0u64 { return 1292u64 }
+    if r == 2u64 { return 8207u64 }
+    if r == 3u64 { return 30996u64 }
+    2684u64
+}
+
+pub fn paid_count(r: u64) -> u64 {
+    if r == 0u64 { return 1142u64 }
+    if r == 2u64 { return 7214u64 }
+    if r == 3u64 { return 28640u64 }
+    2431u64
+}
+
+pub fn avg_minor(r: u64) -> u64 {
+    if r == 0u64 { return 31874u64 }
+    if r == 2u64 { return 48621u64 }
+    if r == 3u64 { return 54815u64 }
+    51287u64
+}
+
+pub fn median_minor(r: u64) -> u64 {
+    if r == 0u64 { return 15000u64 }
+    if r == 2u64 { return 23500u64 }
+    if r == 3u64 { return 26000u64 }
+    25000u64
+}
+
+pub fn new_donors(r: u64) -> u64 {
+    if r == 0u64 { return 412u64 }
+    if r == 2u64 { return 3942u64 }
+    if r == 3u64 { return 16208u64 }
+    1284u64
+}
+
+pub fn peak_donors(r: u64) -> u64 {
+    if r == 0u64 { return 86u64 }
+    if r == 2u64 { return 268u64 }
+    if r == 3u64 { return 312u64 }
+    214u64
+}
+
+pub fn refund_pct(r: u64) -> f32 {
+    if r == 0u64 { return 1.8 }
+    if r == 2u64 { return 2.3 }
+    if r == 3u64 { return 3.7 }
+    1.4
+}
+
+pub fn refunded_count(r: u64) -> u64 {
+    if r == 0u64 { return 4u64 }
+    if r == 2u64 { return 41u64 }
+    if r == 3u64 { return 198u64 }
+    12u64
+}
+
+pub fn pending_refund(r: u64) -> u64 {
+    if r == 0u64 { return 1u64 }
+    if r == 2u64 { return 5u64 }
+    if r == 3u64 { return 14u64 }
+    2u64
+}
+
+pub fn kpi_label(i: u64) -> str {
+    if i == 0u64 { return "التبرعات المدفوعة" }
+    if i == 1u64 { return "تحويل السندات إلى مدفوعة" }
+    if i == 2u64 { return "متوسط التبرع" }
+    if i == 3u64 { return "متبرعون جدد" }
+    "نسبة الاسترداد"
+}
+
+pub fn kpi_value(r: u64, i: u64) -> str {
+    if i == 0u64 { return fmt_money_cur(total_minor(r), primary_currency()) }
+    if i == 1u64 { return fmt_pct(conversion_pct(r)) }
+    if i == 2u64 { return fmt_money(avg_minor(r)) }
+    if i == 3u64 { return fmt_int(new_donors(r)) }
+    fmt_pct(refund_pct(r))
+}
+
+pub fn kpi_hint(r: u64, i: u64) -> str {
+    if i == 0u64 { return "خلال الفترة" }
+    if i == 1u64 {
+        let out = std.text.with_capacity(64u64)
+        out.push(fmt_int(paid_count(r)))
+        out.push(" مدفوعة من ")
+        out.push(fmt_int(issued_count(r)))
+        return out
+    }
+    if i == 2u64 {
+        let out = std.text.with_capacity(64u64)
+        out.push("الوسيط ")
+        out.push(fmt_money(median_minor(r)))
+        out.push(" · ")
+        out.push(fmt_int(paid_count(r)))
+        out.push(" تبرع")
+        return out
+    }
+    if i == 3u64 {
+        let out = std.text.with_capacity(64u64)
+        out.push("ذروة النشاط ")
+        out.push(fmt_int(peak_donors(r)))
+        out.push(" متبرع/يوم")
+        return out
+    }
+    let out = std.text.with_capacity(64u64)
+    out.push(fmt_int(refunded_count(r)))
+    out.push(" مسترد · ")
+    out.push(fmt_int(pending_refund(r)))
+    out.push(" معلق")
+    out
+}
+
+pub fn kpi_tone(r: u64, i: u64) -> u64 {
+    if i == 1u64 { return 1u64 }
+    if i == 4u64 {
+        let p = refund_pct(r)
+        if p >= 5.0 { return 3u64 }
+        if p >= 2.0 { return 2u64 }
+        return 1u64
+    }
+    0u64
+}
+
+// ---- Bond funnel bars (4): issued, paid, cancelled, refunded ----
+
+pub fn funnel_count() -> u64 { 4u64 }
+
+pub fn funnel_label(i: u64) -> str {
+    if i == 0u64 { return "صادرة" }
+    if i == 1u64 { return "مدفوعة" }
+    if i == 2u64 { return "ملغاة" }
+    "مستردة"
+}
+
+pub fn funnel_tone(i: u64) -> u64 {
+    if i == 1u64 { return 1u64 }
+    if i == 2u64 { return 2u64 }
+    if i == 3u64 { return 3u64 }
+    0u64
+}
+
+pub fn funnel_value(r: u64, i: u64) -> u64 {
+    if i == 0u64 { return issued_count(r) }
+    if i == 1u64 { return paid_count(r) }
+    if i == 2u64 {
+        if r == 0u64 { return 138u64 }
+        if r == 2u64 { return 952u64 }
+        if r == 3u64 { return 2158u64 }
+        return 241u64
+    }
+    refunded_count(r)
+}
+
+pub fn funnel_pct(r: u64, i: u64) -> f32 {
+    let issued = issued_count(r)
+    if issued == 0u64 { return 0.0 }
+    funnel_value(r, i).to_f32() / issued.to_f32() * 100.0
+}
+
+pub fn issued_minor(r: u64) -> u64 {
+    if r == 0u64 { return 41300000u64 }
+    if r == 2u64 { return 450200000u64 }
+    if r == 3u64 { return 1104300000u64 }
+    137500000u64
+}
+
+pub fn funnel_hint(r: u64, i: u64) -> str {
+    if i == 0u64 { return fmt_money(issued_minor(r)) }
+    if i == 1u64 { return fmt_money(total_minor(r)) }
+    ""
+}
+
+pub fn funnel_p50_sec(r: u64) -> f32 {
+    if r == 0u64 { return 1860.0 }
+    if r == 2u64 { return 2280.0 }
+    if r == 3u64 { return 2700.0 }
+    2520.0
+}
+
+pub fn funnel_p90_sec(r: u64) -> f32 {
+    if r == 0u64 { return 17280.0 }
+    if r == 2u64 { return 19440.0 }
+    if r == 3u64 { return 24480.0 }
+    22320.0
+}
+
+pub fn funnel_note(r: u64) -> str {
+    let a = cat3("التحويل ", fmt_pct(conversion_pct(r)), " · الوسيط حتى الدفع ")
+    let b = cat3(fmt_duration(funnel_p50_sec(r)), " · ٩٠٪ خلال ", fmt_duration(funnel_p90_sec(r)))
+    cat2(a, b)
+}
+
+// ---- Project progress bars (6) ----
+
+pub fn causes_count() -> u64 { 6u64 }
+
+pub fn causes_label(i: u64) -> str {
+    if i == 0u64 { return "كفالة الأيتام" }
+    if i == 1u64 { return "سقيا الماء" }
+    if i == 2u64 { return "بناء المساجد" }
+    if i == 3u64 { return "إفطار صائم" }
+    if i == 4u64 { return "علاج المرضى" }
+    "وقف تعليمي"
+}
+
+fn causes_base_raised(i: u64) -> u64 {
+    if i == 0u64 { return 14600000u64 }
+    if i == 1u64 { return 19850000u64 }
+    if i == 2u64 { return 20400000u64 }
+    if i == 3u64 { return 12450000u64 }
+    if i == 4u64 { return 8320000u64 }
+    3600000u64
+}
+
+pub fn causes_target(i: u64) -> u64 {
+    if i == 0u64 { return 20000000u64 }
+    if i == 1u64 { return 20000000u64 }
+    if i == 2u64 { return 20000000u64 }
+    if i == 3u64 { return 15000000u64 }
+    if i == 4u64 { return 18000000u64 }
+    12000000u64
+}
+
+fn causes_base_donations(i: u64) -> u64 {
+    if i == 0u64 { return 1412u64 }
+    if i == 1u64 { return 1208u64 }
+    if i == 2u64 { return 964u64 }
+    if i == 3u64 { return 1106u64 }
+    if i == 4u64 { return 542u64 }
+    188u64
+}
+
+pub fn causes_raised(r: u64, i: u64) -> u64 {
+    causes_base_raised(i) * range_scale_pct(r) / 100u64
+}
+
+pub fn causes_donations(r: u64, i: u64) -> u64 {
+    causes_base_donations(i) * range_scale_pct(r) / 100u64
+}
+
+pub fn causes_pct(r: u64, i: u64) -> f32 {
+    let target = causes_target(i)
+    if target == 0u64 { return 0.0 }
+    causes_raised(r, i).to_f32() / target.to_f32() * 100.0
+}
+
+pub fn causes_tone(r: u64, i: u64) -> u64 {
+    if causes_pct(r, i) >= 100.0 { return 1u64 }
+    0u64
+}
+
+pub fn causes_hint(r: u64, i: u64) -> str {
+    let donations = causes_donations(r, i)
+    if causes_target(i) == 0u64 {
+        let out = std.text.with_capacity(64u64)
+        out.push("بلا هدف محدد · ")
+        out.push(fmt_int(donations))
+        out.push(" تبرع")
+        return out
+    }
+    let out = std.text.with_capacity(96u64)
+    out.push(fmt_pct(causes_pct(r, i)))
+    out.push(" من الهدف ")
+    out.push(fmt_money(causes_target(i)))
+    out.push(" · ")
+    out.push(fmt_int(donations))
+    out.push(" تبرع")
+    out
+}
+
+// ---- Payment method health bars (5) ----
+
+pub fn payments_count() -> u64 { 5u64 }
+
+pub fn payments_label(i: u64) -> str {
+    if i == 0u64 { return "مدى" }
+    if i == 1u64 { return "فيزا / ماستركارد" }
+    if i == 2u64 { return "Apple Pay" }
+    if i == 3u64 { return "STC Pay" }
+    "تحويل بنكي"
+}
+
+fn payments_base_pct(i: u64) -> f32 {
+    if i == 0u64 { return 96.8 }
+    if i == 1u64 { return 94.2 }
+    if i == 2u64 { return 98.1 }
+    if i == 3u64 { return 88.5 }
+    72.4
+}
+
+fn payments_offset(r: u64) -> f32 {
+    if r == 0u64 { return 1.2 }
+    if r == 2u64 { return -0.8 }
+    if r == 3u64 { return -1.5 }
+    0.0
+}
+
+pub fn payments_pct(r: u64, i: u64) -> f32 {
+    clamp_f(payments_base_pct(i) + payments_offset(r), 40.0, 99.9)
+}
+
+pub fn payments_tone(r: u64, i: u64) -> u64 {
+    let p = payments_pct(r, i)
+    if p >= 95.0 { return 0u64 }
+    if p >= 80.0 { return 2u64 }
+    3u64
+}
+
+fn payments_base_attempts(i: u64) -> u64 {
+    if i == 0u64 { return 1204u64 }
+    if i == 1u64 { return 862u64 }
+    if i == 2u64 { return 418u64 }
+    if i == 3u64 { return 236u64 }
+    94u64
+}
+
+pub fn payments_attempts(r: u64, i: u64) -> u64 {
+    let n = payments_base_attempts(i) * range_scale_pct(r) / 100u64
+    if n < 1u64 { return 1u64 }
+    n
+}
+
+pub fn payments_ok(r: u64, i: u64) -> u64 {
+    (payments_attempts(r, i).to_f32() * payments_pct(r, i) / 100.0).to_u64()
+}
+
+pub fn payments_hint(r: u64, i: u64) -> str {
+    let attempts = payments_attempts(r, i)
+    let ok = payments_ok(r, i)
+    let failed = if attempts > ok { attempts - ok } else { 0u64 }
+    cat3(cat3(fmt_int(attempts), " محاولة · ", fmt_int(failed)), " فشلت", "")
+}
+
+// ---- Marketers commission table (5) ----
+
+pub fn marketers_count() -> u64 { 5u64 }
+
+pub fn marketers_name(i: u64) -> str {
+    if i == 0u64 { return "أحمد الحربي" }
+    if i == 1u64 { return "سارة العتيبي" }
+    if i == 2u64 { return "خالد القحطاني" }
+    if i == 3u64 { return "نورة الشهري" }
+    "فيصل الدوسري"
+}
+
+fn marketers_base_bonds(i: u64) -> u64 {
+    if i == 0u64 { return 412u64 }
+    if i == 1u64 { return 356u64 }
+    if i == 2u64 { return 298u64 }
+    if i == 3u64 { return 218u64 }
+    164u64
+}
+
+fn marketers_base_donations(i: u64) -> u64 {
+    if i == 0u64 { return 3840000u64 }
+    if i == 1u64 { return 3120000u64 }
+    if i == 2u64 { return 2790000u64 }
+    if i == 3u64 { return 1960000u64 }
+    1420000u64
+}
+
+fn marketers_settle_pct(i: u64) -> u64 {
+    if i == 0u64 { return 81u64 }
+    if i == 1u64 { return 94u64 }
+    if i == 2u64 { return 75u64 }
+    if i == 3u64 { return 80u64 }
+    71u64
+}
+
+pub fn marketers_bonds(r: u64, i: u64) -> u64 {
+    let n = marketers_base_bonds(i) * range_scale_pct(r) / 100u64
+    if n < 1u64 { return 1u64 }
+    n
+}
+
+pub fn marketers_donations(r: u64, i: u64) -> u64 {
+    marketers_base_donations(i) * range_scale_pct(r) / 100u64
+}
+
+pub fn marketers_accrued(r: u64, i: u64) -> u64 {
+    marketers_donations(r, i) / 10u64
+}
+
+pub fn marketers_settled(r: u64, i: u64) -> u64 {
+    marketers_accrued(r, i) * marketers_settle_pct(i) / 100u64
+}
+
+pub fn marketers_outstanding(r: u64, i: u64) -> u64 {
+    marketers_accrued(r, i) - marketers_settled(r, i)
+}
+
+pub fn marketers_settled_pct(r: u64, i: u64) -> f32 {
+    let accrued = marketers_accrued(r, i)
+    if accrued == 0u64 { return 0.0 }
+    marketers_settled(r, i).to_f32() / accrued.to_f32() * 100.0
+}
+
+// ---- Platform dashboard KPIs (3) + operator activity rows (5) ----
+
+pub fn platform_kpi_count() -> u64 { 3u64 }
+
+pub fn platform_kpi_label(i: u64) -> str {
+    if i == 0u64 { return "إجراءات المشغّلين" }
+    if i == 1u64 { return "جمعيات تم الوصول إليها" }
+    "مشغّلون نشطون"
+}
+
+pub fn platform_kpi_value(r: u64, i: u64) -> str {
+    if i == 0u64 {
+        if r == 0u64 { return fmt_int(286u64) }
+        if r == 2u64 { return fmt_int(4180u64) }
+        if r == 3u64 { return fmt_int(12640u64) }
+        return fmt_int(1284u64)
+    }
+    if i == 1u64 {
+        if r == 0u64 { return fmt_int(7u64) }
+        return fmt_int(12u64)
+    }
+    if r == 0u64 { return fmt_int(5u64) }
+    if r == 2u64 { return fmt_int(9u64) }
+    if r == 3u64 { return fmt_int(11u64) }
+    fmt_int(7u64)
+}
+
+pub fn platform_kpi_hint(i: u64) -> str {
+    if i == 0u64 { return "داخل الجمعيات" }
+    if i == 1u64 { return "خلال الفترة" }
+    "لديهم إجراءات مسجّلة"
+}
+
+pub fn platform_row_count() -> u64 { 5u64 }
+
+pub fn platform_assoc(i: u64) -> str {
+    if i == 0u64 { return "جمعية البر الخيرية — الرياض" }
+    if i == 1u64 { return "جمعية سقيا الماء — القصيم" }
+    if i == 2u64 { return "جمعية كفالة الأيتام — جدة" }
+    if i == 3u64 { return "جمعية إفطار صائم — الدمام" }
+    "جمعية علاج المرضى — مكة"
+}
+
+pub fn platform_operator(i: u64) -> str {
+    if i == 0u64 { return "#1024" }
+    if i == 1u64 { return "#1017" }
+    if i == 2u64 { return "#1031" }
+    if i == 3u64 { return "#1009" }
+    "#1022"
+}
+
+pub fn platform_actions(i: u64) -> str {
+    if i == 0u64 { return fmt_int(184u64) }
+    if i == 1u64 { return fmt_int(142u64) }
+    if i == 2u64 { return fmt_int(96u64) }
+    if i == 3u64 { return fmt_int(58u64) }
+    fmt_int(31u64)
+}
+
+pub fn platform_last(i: u64) -> str {
+    if i == 0u64 { return "2026-12-28 11:24" }
+    if i == 1u64 { return "2026-12-28 09:48" }
+    if i == 2u64 { return "2026-12-27 18:12" }
+    if i == 3u64 { return "2026-12-27 14:05" }
+    "2026-12-26 20:37"
+}

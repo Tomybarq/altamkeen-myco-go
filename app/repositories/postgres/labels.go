@@ -43,7 +43,7 @@ func (l *Labels) names(ctx context.Context, assoc int64, ids []int64, q string) 
 		if err != nil {
 			return err
 		}
-		defer rows.Close()
+		defer func() { _ = rows.Close() }()
 		for rows.Next() {
 			var (
 				id   int64

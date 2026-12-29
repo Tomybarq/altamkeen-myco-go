@@ -133,7 +133,7 @@ func queryBonds(ctx context.Context, ex orm.Executor, q string, args ...any) ([]
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	out := make([]contracts.Bond, 0, 32)
 	for rows.Next() {
 		b, err := scanBond(rows)

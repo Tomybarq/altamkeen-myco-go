@@ -66,11 +66,11 @@ func TestRollbackNeedsOneStore(t *testing.T) {
 func TestMakeMigrationNumbersAfterFrozen(t *testing.T) {
 	root := t.TempDir()
 	dir := filepath.Join(root, "database", "migrations", "postgres")
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err := os.MkdirAll(dir, 0o750); err != nil {
 		t.Fatal(err)
 	}
 	for _, f := range []string{"0016_cdc_support.up.sql", "0016_cdc_support.down.sql"} {
-		if err := os.WriteFile(filepath.Join(dir, f), nil, 0o644); err != nil {
+		if err := os.WriteFile(filepath.Join(dir, f), nil, 0o600); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -78,7 +78,7 @@ func TestMakeMigrationNumbersAfterFrozen(t *testing.T) {
 		t.Fatalf("exit %d: %s", code, errOut)
 	}
 	for _, f := range []string{"0017_debezium_select_policies.up.sql", "0017_debezium_select_policies.down.sql"} {
-		b, err := os.ReadFile(filepath.Join(dir, f))
+		b, err := os.ReadFile(filepath.Join(dir, f)) //nolint:gosec // file inside t.TempDir created by this test
 		if err != nil || !strings.Contains(string(b), "ADR") {
 			t.Fatalf("%s: %v %q", f, err, b)
 		}
@@ -90,7 +90,7 @@ func TestMakeMigrationNumbersAfterFrozen(t *testing.T) {
 		t.Fatal("bad name must fail")
 	}
 	chDir := filepath.Join(root, "database", "migrations", "clickhouse")
-	if err := os.MkdirAll(chDir, 0o755); err != nil {
+	if err := os.MkdirAll(chDir, 0o750); err != nil {
 		t.Fatal(err)
 	}
 	if _, _, code := run(t, "make:migration", "--store", "ch", "--root", root, "kpi_rollup"); code != 0 {

@@ -1,0 +1,136 @@
+namespace dashboard
+
+// ---- Palette: Altamkeen dashboard design tokens (sampled from the web dashboard CSS) ----
+
+pub fn c_ink() -> ui.Color { ui.Color.srgb(16u8, 36u8, 43u8, 1.0) }
+pub fn c_muted() -> ui.Color { ui.Color.srgb(91u8, 107u8, 115u8, 1.0) }
+pub fn c_line() -> ui.Color { ui.Color.srgb(227u8, 233u8, 236u8, 1.0) }
+pub fn c_bg() -> ui.Color { ui.Color.srgb(243u8, 246u8, 247u8, 1.0) }
+pub fn c_brand() -> ui.Color { ui.Color.srgb(15u8, 61u8, 62u8, 1.0) }
+pub fn c_brand2() -> ui.Color { ui.Color.srgb(18u8, 116u8, 117u8, 1.0) }
+pub fn c_accent() -> ui.Color { ui.Color.srgb(224u8, 165u8, 38u8, 1.0) }
+pub fn c_good() -> ui.Color { ui.Color.srgb(31u8, 138u8, 91u8, 1.0) }
+pub fn c_warn() -> ui.Color { ui.Color.srgb(194u8, 124u8, 14u8, 1.0) }
+pub fn c_bad() -> ui.Color { ui.Color.srgb(192u8, 57u8, 43u8, 1.0) }
+pub fn c_card() -> ui.Color { ui.Color.srgb(255u8, 255u8, 255u8, 1.0) }
+pub fn c_track() -> ui.Color { ui.Color.srgb(237u8, 242u8, 243u8, 1.0) }
+pub fn c_rank_bg() -> ui.Color { ui.Color.srgb(238u8, 246u8, 245u8, 1.0) }
+pub fn c_teal_light() -> ui.Color { ui.Color.srgb(63u8, 179u8, 168u8, 1.0) }
+pub fn c_header_link() -> ui.Color { ui.Color.srgb(215u8, 242u8, 239u8, 1.0) }
+pub fn c_sub() -> ui.Color { ui.Color.srgb(207u8, 232u8, 230u8, 1.0) }
+pub fn c_chip_ink() -> ui.Color { ui.Color.srgb(230u8, 245u8, 244u8, 1.0) }
+pub fn c_top_line() -> ui.Color { ui.Color.srgb(238u8, 242u8, 242u8, 1.0) }
+pub fn c_white_a(a: f32) -> ui.Color { ui.Color.srgb(255u8, 255u8, 255u8, a) }
+
+// ---- Tone codes shared by KPI strips and bar fills ----
+// 0 = default (brand), 1 = good, 2 = warn, 3 = bad
+
+pub fn tone_color(tone: u64) -> ui.Color {
+    if tone == 1u64 { return c_good() }
+    if tone == 2u64 { return c_warn() }
+    if tone == 3u64 { return c_bad() }
+    c_brand2()
+}
+
+// ---- Formatting helpers (mirroring resources/views/dashboard_model.go) ----
+
+/// Group thousands with commas: 1234567 -> "1,234,567".
+pub fn fmt_int(n: u64) -> str {
+    if n < 1000u64 { return "${n}" }
+    let digits = Vec.with_capacity<u8>(20u64)
+    let rem = n
+    while rem > 0u64 {
+        digits.push(48u8 + (rem % 10u64).to_u8())
+        rem = rem / 10u64
+    }
+    let out = std.text.with_capacity(24u64)
+    let i = digits.len()
+    while i > 0u64 {
+        i -= 1u64
+        out.push_byte(digits[i])
+        if i > 0u64 && (i % 3u64) == 0u64 {
+            out.push_byte(44u8)
+        }
+    }
+    out
+}
+
+/// Format minor units (hundredths): >= 1M -> "1.2M", >= 10K -> "12.3K", else "1,234.50".
+pub fn fmt_money(minor: u64) -> str {
+    let whole = minor / 100u64
+    let frac = minor % 100u64
+    let v = minor.to_f32() / 100.0
+    let out = std.text.with_capacity(24u64)
+    if v >= 1000000.0 {
+        out.push(std.text.fmt_f32_fixed(v / 1000000.0, 2u64))
+        out.push("M")
+    } else if v >= 10000.0 {
+        out.push(std.text.fmt_f32_fixed(v / 1000.0, 1u64))
+        out.push("K")
+    } else {
+        out.push(fmt_int(whole))
+        out.push(".")
+        out.push_byte(48u8 + (frac / 10u64).to_u8())
+        out.push_byte(48u8 + (frac % 10u64).to_u8())
+    }
+    out
+}
+
+/// `fmt_money` with a trailing currency when `currency` is non-empty.
+pub fn fmt_money_cur(minor: u64, currency: str) -> str {
+    if currency == "" { return fmt_money(minor) }
+    let out = std.text.with_capacity(32u64)
+    out.push(fmt_money(minor))
+    out.push(" ")
+    out.push(currency)
+    out
+}
+
+/// One decimal percent: 96.8 -> "96.8%".
+pub fn fmt_pct(v: f32) -> str {
+    let out = std.text.with_capacity(12u64)
+    out.push(std.text.fmt_f32_fixed(v, 1u64))
+    out.push("%")
+    out
+}
+
+/// Human duration: <= 0 -> "—", < 1h minutes, < 1d hours, else days.
+pub fn fmt_duration(sec: f32) -> str {
+    if !(sec > 0.0) { return "—" }
+    let out = std.text.with_capacity(24u64)
+    if sec < 3600.0 {
+        out.push(std.text.fmt_f32_fixed(sec / 60.0, 0u64))
+        out.push(" دقيقة")
+    } else if sec < 86400.0 {
+        out.push(std.text.fmt_f32_fixed(sec / 3600.0, 1u64))
+        out.push(" ساعة")
+    } else {
+        out.push(std.text.fmt_f32_fixed(sec / 86400.0, 1u64))
+        out.push(" يوم")
+    }
+    out
+}
+
+/// Clamp `v` into `[lo, hi]`; NaN maps to `lo`.
+pub fn clamp_f(v: f32, lo: f32, hi: f32) -> f32 {
+    if !std.f32.is_finite(v) { return lo }
+    if v < lo { return lo }
+    if v > hi { return hi }
+    v
+}
+
+/// Float scale per mock range (7d / 30d / 90d / 12m).
+pub fn range_factor(r: u64) -> f32 {
+    if r == 0u64 { return 0.30 }
+    if r == 1u64 { return 1.0 }
+    if r == 2u64 { return 3.30 }
+    8.10
+}
+
+/// Integer percent scale (28 / 100 / 330 / 810) for exact u64 mock totals.
+pub fn range_scale_pct(r: u64) -> u64 {
+    if r == 0u64 { return 28u64 }
+    if r == 1u64 { return 100u64 }
+    if r == 2u64 { return 330u64 }
+    810u64
+}

@@ -80,7 +80,7 @@ func (h *Handlers) List(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p := views.BondListPage{
-		AssociationID: uint64(assoc), NewHref: base(assoc) + "/new",
+		AssociationID: toUint64(assoc), NewHref: base(assoc) + "/new",
 		DashHref: fmt.Sprintf("/associations/%d/dashboard", assoc),
 	}
 	if n := strings.TrimSpace(r.URL.Query().Get("number")); n != "" {
@@ -155,7 +155,7 @@ func (h *Handlers) Show(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handlers) showPage(ctx context.Context, assoc int64, b contracts.Bond, flash, errMsg string) views.BondShowPage {
 	return views.BondShowPage{
-		AssociationID: uint64(assoc), Bond: row(assoc, b, h.causeNames(ctx, assoc, []contracts.Bond{b})),
+		AssociationID: toUint64(assoc), Bond: row(assoc, b, h.causeNames(ctx, assoc, []contracts.Bond{b})),
 		BackHref: base(assoc), PayAction: fmt.Sprintf("%s/%d/pay", base(assoc), b.ID),
 		CanPay: b.Status == "issued", Methods: methods, Flash: flash, Error: errMsg,
 	}
@@ -330,7 +330,7 @@ func formPage(assoc int64, v url.Values, msg string) views.BondFormPage {
 		ccy = "SAR"
 	}
 	p := views.BondFormPage{
-		AssociationID: uint64(assoc), Action: base(assoc), BackHref: base(assoc),
+		AssociationID: toUint64(assoc), Action: base(assoc), BackHref: base(assoc),
 		DonorID: v.Get("donor_id"), CauseID: v.Get("cause_id"), MarketerID: v.Get("marketer_id"), Amount: v.Get("amount"),
 		Error: msg,
 	}

@@ -141,7 +141,7 @@ func bondAllocations(ctx context.Context, tx *orm.Tx, b contracts.Bond) ([]contr
 	if err != nil {
 		return nil, fmt.Errorf("read bond items: %w", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var out []contracts.Allocation
 	for rows.Next() {
 		var a contracts.Allocation

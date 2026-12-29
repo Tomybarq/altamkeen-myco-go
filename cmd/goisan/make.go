@@ -16,7 +16,7 @@ import (
 
 var (
 	migName = regexp.MustCompile("^[a-z][a-z0-9_]{2,60}$")
-	migFile = regexp.MustCompile("^(\\d{4})_[a-z0-9_]+\\.up\\.sql$")
+	migFile = regexp.MustCompile(`^(\d{4})_[a-z0-9_]+\.up\.sql$`)
 )
 
 // frozen are the last migrations of design v1; new work starts after them.
@@ -74,7 +74,7 @@ func newMigration(dir, store, name string) (string, error) {
 		up += "-- ClickHouse DDL is not transactional: keep each statement idempotent (IF NOT EXISTS).\n"
 	}
 	for _, f := range []struct{ path, body string }{{base + ".up.sql", up}, {base + ".down.sql", down}} {
-		file, err := os.OpenFile(f.path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+		file, err := os.OpenFile(f.path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644) //nolint:gosec // migration sources are committed files, readable by tooling and CI
 		if err != nil {
 			return "", err
 		}

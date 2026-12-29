@@ -118,7 +118,7 @@ func openCH(ctx context.Context, t target) (*migrator.ClickHouse, func(), error)
 
 func ensureCHDatabase(ctx context.Context, conn driver.Conn, name string) error {
 	for _, r := range name {
-		if !(r == '_' || r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9') {
+		if r != '_' && (r < 'a' || r > 'z') && (r < 'A' || r > 'Z') && (r < '0' || r > '9') {
 			return console.Usagef("invalid ClickHouse database name %q", name)
 		}
 	}
