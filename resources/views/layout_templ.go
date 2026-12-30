@@ -9,6 +9,11 @@ package views
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
+import (
+	"github.com/altamkeen/myco/internal/framework/httpx"
+	"github.com/altamkeen/myco/internal/framework/view"
+)
+
 func Layout(title string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -34,13 +39,31 @@ func Layout(title string) templ.Component {
 		var templ_7745c5c3_Var2 string
 		templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(title)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `layout.templ`, Line: 9, Col: 17}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `layout.templ`, Line: 14, Col: 17}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "</title><style>\n\t\t\t\t* { box-sizing: border-box; }\n\t\t\t\tbody {\n\t\t\t\t\tmargin: 0;\n\t\t\t\t\tfont-family: \"Segoe UI\", Tahoma, \"Noto Naskh Arabic\", system-ui, sans-serif;\n\t\t\t\t\tbackground: #f5f7f8;\n\t\t\t\t\tcolor: #1f2933;\n\t\t\t\t\tline-height: 1.7;\n\t\t\t\t}\n\t\t\t\theader {\n\t\t\t\t\tbackground: #0f3d3e;\n\t\t\t\t\tcolor: #ffffff;\n\t\t\t\t\tpadding: 1rem 1.5rem;\n\t\t\t\t}\n\t\t\t\theader a { color: #d7f2ef; text-decoration: none; font-weight: 600; }\n\t\t\t\tmain { max-width: 56rem; margin: 2rem auto; padding: 0 1.25rem; }\n\t\t\t\th1 { margin-top: 0; font-size: 1.6rem; }\n\t\t\t\tnav { display: flex; flex-wrap: wrap; gap: 1rem; margin: 1rem 0; }\n\t\t\t\ta { color: #0b6b66; }\n\t\t\t\ttable {\n\t\t\t\t\twidth: 100%;\n\t\t\t\t\tborder-collapse: collapse;\n\t\t\t\t\tbackground: #ffffff;\n\t\t\t\t\tbox-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);\n\t\t\t\t}\n\t\t\t\tth, td {\n\t\t\t\t\tpadding: 0.65rem 0.9rem;\n\t\t\t\t\tborder-bottom: 1px solid #e4e7eb;\n\t\t\t\t\ttext-align: right;\n\t\t\t\t}\n\t\t\t\tth { background: #eef4f3; font-weight: 600; }\n\t\t\t\ttd[dir=\"ltr\"] { direction: ltr; text-align: left; }\n\t\t\t\t.empty { color: #667085; }\n\t\t\t</style></head><body><header><a href=\"/\">بوابة بيت التمكين</a></header><main>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "</title><style>\n\t\t\t\t* { box-sizing: border-box; }\n\t\t\t\tbody {\n\t\t\t\t\tmargin: 0;\n\t\t\t\t\tfont-family: \"Segoe UI\", Tahoma, \"Noto Naskh Arabic\", system-ui, sans-serif;\n\t\t\t\t\tbackground: #f5f7f8;\n\t\t\t\t\tcolor: #1f2933;\n\t\t\t\t\tline-height: 1.7;\n\t\t\t\t}\n\t\t\t\theader {\n\t\t\t\t\tbackground: #0f3d3e;\n\t\t\t\t\tcolor: #ffffff;\n\t\t\t\t\tpadding: 1rem 1.5rem;\n\t\t\t\t}\n\t\t\t\theader a { color: #d7f2ef; text-decoration: none; font-weight: 600; }\n\t\t\t\tmain { max-width: 56rem; margin: 2rem auto; padding: 0 1.25rem; }\n\t\t\t\th1 { margin-top: 0; font-size: 1.6rem; }\n\t\t\t\tnav { display: flex; flex-wrap: wrap; gap: 1rem; margin: 1rem 0; }\n\t\t\t\ta { color: #0b6b66; }\n\t\t\t\ttable {\n\t\t\t\t\twidth: 100%;\n\t\t\t\t\tborder-collapse: collapse;\n\t\t\t\t\tbackground: #ffffff;\n\t\t\t\t\tbox-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);\n\t\t\t\t}\n\t\t\t\tth, td {\n\t\t\t\t\tpadding: 0.65rem 0.9rem;\n\t\t\t\t\tborder-bottom: 1px solid #e4e7eb;\n\t\t\t\t\ttext-align: right;\n\t\t\t\t}\n\t\t\t\tth { background: #eef4f3; font-weight: 600; }\n\t\t\t\ttd[dir=\"ltr\"] { direction: ltr; text-align: left; }\n\t\t\t\t.empty { color: #667085; }\n\t\t\t</style></head><body><header><a href=\"/\">بوابة بيت التمكين</a> ")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		if _, signedIn := httpx.Principal(ctx); signedIn {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<form method=\"post\" action=\"/logout\" style=\"float:left;margin:0\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = view.CSRFInput(ctx).Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<button type=\"submit\" style=\"background:none;border:1px solid #d7f2ef;color:#d7f2ef;border-radius:.4rem;padding:.15rem .7rem;cursor:pointer\">تسجيل الخروج</button></form>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "</header><main>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -48,7 +71,7 @@ func Layout(title string) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</main></body></html>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "</main></body></html>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

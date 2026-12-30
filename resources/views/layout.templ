@@ -1,5 +1,10 @@
 package views
 
+import (
+	"github.com/altamkeen/myco/internal/framework/httpx"
+	"github.com/altamkeen/myco/internal/framework/view"
+)
+
 templ Layout(title string) {
 	<!DOCTYPE html>
 	<html lang="ar" dir="rtl">
@@ -45,6 +50,12 @@ templ Layout(title string) {
 		<body>
 			<header>
 				<a href="/">بوابة بيت التمكين</a>
+				if _, signedIn := httpx.Principal(ctx); signedIn {
+					<form method="post" action="/logout" style="float:left;margin:0">
+						@view.CSRFInput(ctx)
+						<button type="submit" style="background:none;border:1px solid #d7f2ef;color:#d7f2ef;border-radius:.4rem;padding:.15rem .7rem;cursor:pointer">تسجيل الخروج</button>
+					</form>
+				}
 			</header>
 			<main>
 				{ children... }

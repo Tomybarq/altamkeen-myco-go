@@ -1,0 +1,28 @@
+package views
+
+import "github.com/altamkeen/myco/internal/framework/view"
+
+templ Login(p LoginPage) {
+	@Layout("تسجيل الدخول") {
+		<h1>تسجيل الدخول</h1>
+		if p.Error != "" {
+			<p role="alert" style="color:#b42318;background:#fef3f2;padding:.6rem .9rem;border-radius:.4rem">{ p.Error }</p>
+		}
+		<form method="post" action="/login" style="display:grid;gap:.9rem;max-width:26rem">
+			@view.CSRFInput(ctx)
+			<label style="display:grid;gap:.25rem">
+				<span>رمز الجمعية <small class="empty">(اتركه فارغًا لحساب مشغّل المنصة)</small></span>
+				<input name="association" value={ p.Association } dir="ltr" maxlength="10" autocomplete="organization" placeholder="AS001"/>
+			</label>
+			<label style="display:grid;gap:.25rem">
+				<span>البريد الإلكتروني</span>
+				<input type="email" name="email" value={ p.Email } dir="ltr" maxlength="254" autocomplete="username" required/>
+			</label>
+			<label style="display:grid;gap:.25rem">
+				<span>كلمة المرور</span>
+				<input type="password" name="password" maxlength="1024" autocomplete="current-password" required/>
+			</label>
+			<button type="submit" style="background:#0f3d3e;color:#fff;border:0;border-radius:.4rem;padding:.6rem;font-size:1rem;cursor:pointer">دخول</button>
+		</form>
+	}
+}

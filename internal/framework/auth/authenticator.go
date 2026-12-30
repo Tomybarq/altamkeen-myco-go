@@ -34,6 +34,12 @@ func WithPrefix(prefix string) Option {
 	return func(a *Authenticator) { a.prefix = prefix }
 }
 
+// WithCookieSecure sets the Secure flag of the session cookie
+// (config.App.CookieSecure: true everywhere except APP_ENV=local).
+func WithCookieSecure(secure bool) Option {
+	return func(a *Authenticator) { a.cookieSecure = secure }
+}
+
 // WithSessionTTL overrides the session lifetime.
 func WithSessionTTL(d time.Duration) Option {
 	return func(a *Authenticator) {
@@ -50,15 +56,18 @@ type Authenticator struct {
 	rdb        *redis.Client
 	prefix     string
 	sessionTTL time.Duration
+	// cookieSecure marks the session cookie Secure (config.App.CookieSecure).
+	cookieSecure bool
 }
 
 // New builds an Authenticator over the OLTP executor and Redis.
 func New(db orm.Executor, rdb *redis.Client, opts ...Option) *Authenticator {
 	a := &Authenticator{
-		db:         db,
-		rdb:        rdb,
-		prefix:     "myco:",
-		sessionTTL: DefaultSessionTTL,
+		db:           db,
+		rdb:          rdb,
+		prefix:       "myco:",
+		sessionTTL:   DefaultSessionTTL,
+		cookieSecure: true,
 	}
 	for _, opt := range opts {
 		opt(a)
@@ -116,6 +125,11 @@ FROM auth_find_user($1::bigint, $2::citext) f`
 		hash string
 	)
 	err := a.db.QueryRowContext(ctx, q, assoc, email).Scan(&p.UserID, &p.AssociationID, &p.Scope, &p.Role, &hash)
+	if errors.Is(err, sql.ErrNoRows) {
+		// Spend the same argon2id work as a real check so the response time
+		// does not reveal whether the email exists.
+		BurnPasswordCheck(password)
+	}
 	if errors.Is(err, sql.ErrNoRows) {
 		return Principal{}, apperr.Unauthorized("Invalid email or password.")
 	}
@@ -199,14 +213,15 @@ func (a *Authenticator) DestroySession(ctx context.Context, sid string) error {
 func (a *Authenticator) sessionKey(sid string) string { return a.prefix + "sess:" + sid }
 
 // SetSessionCookie writes the session cookie on the response. The cookie is
-// always Secure, HttpOnly, and SameSite=Lax; serve the app over HTTPS.
+// HttpOnly and SameSite=Lax, and Secure unless WithCookieSecure(false) was
+// given (local HTTP only; production always serves HTTPS).
 func (a *Authenticator) SetSessionCookie(w http.ResponseWriter, sid string) {
-	http.SetCookie(w, &http.Cookie{
+	http.SetCookie(w, &http.Cookie{ //nolint:gosec // G124: HttpOnly+SameSite set; Secure is on unless WithCookieSecure(false) for local HTTP
 		Name:     SessionCookieName,
 		Value:    sid,
 		Path:     "/",
 		HttpOnly: true,
-		Secure:   true,
+		Secure:   a.cookieSecure,
 		SameSite: http.SameSiteLaxMode,
 		Expires:  time.Now().Add(a.sessionTTL),
 	})
@@ -214,13 +229,13 @@ func (a *Authenticator) SetSessionCookie(w http.ResponseWriter, sid string) {
 
 // ClearSessionCookie expires the session cookie.
 func (a *Authenticator) ClearSessionCookie(w http.ResponseWriter) {
-	http.SetCookie(w, &http.Cookie{
+	http.SetCookie(w, &http.Cookie{ //nolint:gosec // G124: HttpOnly+SameSite set; Secure is on unless WithCookieSecure(false) for local HTTP
 		Name:     SessionCookieName,
 		Value:    "",
 		Path:     "/",
 		MaxAge:   -1,
 		HttpOnly: true,
-		Secure:   true,
+		Secure:   a.cookieSecure,
 		SameSite: http.SameSiteLaxMode,
 	})
 }

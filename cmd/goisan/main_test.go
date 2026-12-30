@@ -103,11 +103,13 @@ func TestMakeMigrationNumbersAfterFrozen(t *testing.T) {
 
 func TestEmbeddedSetsAreTheFrozenOnes(t *testing.T) {
 	pg, err := loadCount("pg")
-	if err != nil || pg != frozen["pg"] {
-		t.Fatalf("postgres migrations embedded = %d (%v), want %d", pg, err, frozen["pg"])
+	// The frozen v1 sets are always embedded; post-freeze migrations (each
+	// with its ADR, e.g. PG 0017 / ADR-0006) come on top of them.
+	if err != nil || pg < frozen["pg"] {
+		t.Fatalf("postgres migrations embedded = %d (%v), want at least %d", pg, err, frozen["pg"])
 	}
 	ch, err := loadCount("ch")
-	if err != nil || ch != frozen["ch"] {
-		t.Fatalf("clickhouse migrations embedded = %d (%v), want %d", ch, err, frozen["ch"])
+	if err != nil || ch < frozen["ch"] {
+		t.Fatalf("clickhouse migrations embedded = %d (%v), want at least %d", ch, err, frozen["ch"])
 	}
 }

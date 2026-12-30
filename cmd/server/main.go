@@ -16,8 +16,10 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/altamkeen/myco/internal/framework/auth"
 	"github.com/altamkeen/myco/internal/framework/config"
 	"github.com/altamkeen/myco/internal/framework/middleware"
 	"github.com/altamkeen/myco/internal/framework/router"
@@ -191,6 +193,11 @@ func newHandler(cfg *config.Config, pool *pgxpool.Pool, log *slog.Logger, metric
 	// endpoints stay cookie-free for probes and scrapers.
 	r.Group("", func(g *router.Group) {
 		g.Use(middleware.CSRF(cfg.App.CookieSecure))
+		if app.auth != nil {
+			// Attaches the signed-in user when present (sign-out button) and
+			// never rejects; protected routes add RequireWebAuth below.
+			g.Use(app.auth.Identify())
+		}
 		g.Get("/", http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 			if err := renderer.Render(w, req, http.StatusOK, views.Home()); err != nil {
 				renderer.Error(w, req, err)
@@ -207,17 +214,32 @@ func newHandler(cfg *config.Config, pool *pgxpool.Pool, log *slog.Logger, metric
 				renderer.Error(w, req, err)
 			}
 		}))
-		// Preview only: no authentication yet (never mounted in production).
+		// Application pages exist only with authentication wired (ADR-0006):
+		// the session decides the tenant, the URL id must match it.
+		if app.auth == nil {
+			return
+		}
+		s := app.session
+		g.Get("/login", http.HandlerFunc(s.Form)).Name("login")
+		g.Post("/login", http.HandlerFunc(s.Login), middleware.RateLimit(app.rdb, middleware.RateLimitConfig{
+			Name: "login", Rate: 5.0 / 60, Burst: 5, KeyFunc: middleware.LoginKey(""), Prefix: cfg.Redis.Prefix,
+		})).Name("login.store")
+		g.Post("/logout", http.HandlerFunc(s.Logout)).Name("logout")
+
+		signedIn := app.auth.RequireWebAuth("/login")
+		member := auth.RequireAssociation(func(req *http.Request) string { return chi.URLParam(req, "association") })
+		assoc := func(h http.HandlerFunc) http.Handler { return signedIn(member(h)) }
+		platform := func(h http.HandlerFunc) http.Handler { return signedIn(auth.RequirePlatform()(h)) }
 		if d := app.dash; d != nil {
-			g.Get("/associations/{association}/dashboard", http.HandlerFunc(d.Association)).Name("dashboard.association")
-			g.Get("/platform/dashboard", http.HandlerFunc(d.Platform)).Name("dashboard.platform")
+			g.Get("/associations/{association}/dashboard", assoc(d.Association)).Name("dashboard.association")
+			g.Get("/platform/dashboard", platform(d.Platform)).Name("dashboard.platform")
 		}
 		if b := app.bonds; b != nil {
-			g.Get("/associations/{association}/bonds", http.HandlerFunc(b.List)).Name("bonds.index")
-			g.Get("/associations/{association}/bonds/new", http.HandlerFunc(b.New)).Name("bonds.create")
-			g.Post("/associations/{association}/bonds", http.HandlerFunc(b.Issue)).Name("bonds.store")
-			g.Get("/associations/{association}/bonds/{bond}", http.HandlerFunc(b.Show)).Name("bonds.show")
-			g.Post("/associations/{association}/bonds/{bond}/pay", http.HandlerFunc(b.Pay)).Name("bonds.pay")
+			g.Get("/associations/{association}/bonds", assoc(b.List)).Name("bonds.index")
+			g.Get("/associations/{association}/bonds/new", assoc(b.New)).Name("bonds.create")
+			g.Post("/associations/{association}/bonds", assoc(b.Issue)).Name("bonds.store")
+			g.Get("/associations/{association}/bonds/{bond}", assoc(b.Show)).Name("bonds.show")
+			g.Post("/associations/{association}/bonds/{bond}/pay", assoc(b.Pay)).Name("bonds.pay")
 		}
 	})
 
